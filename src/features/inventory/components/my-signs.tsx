@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Trash2 } from 'lucide-react';
+import { ExternalLink, ShoppingCart, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Stepper } from '@/features/booking/components/step-kit';
 import { useToast } from '@/shared/components/feedback/toast';
 import { removeFromInventory, updateInventoryQuantity } from '../actions';
+import { REORDER_SUPPLIER, reorderShopUrl, reorderUrl } from '../reorder';
 import type { InventoryItem } from '../types';
 import { SignFilterBar, SignThumb, useSignFilter } from './sign-filter';
 
@@ -40,6 +41,7 @@ export function MySigns({ items, slug }: { items: InventoryItem[]; slug: string 
   return (
     <>
       <p className="mb-3 text-fine text-fg-muted">{items.length} kinds of sign · {total} signs in all</p>
+      <ReorderBar />
       <SignFilterBar {...filter} label="Search your signs" />
       {filter.shown.length === 0 ? (
         <p className="text-fg-muted">No signs match.</p>
@@ -90,6 +92,17 @@ function SignRow({ item }: { item: InventoryItem }) {
         <p className="text-fine text-fg-muted">{item.sign?.is_platform === false ? 'Custom · ' : ''}{item.sign?.category}</p>
       </div>
       <div className="flex items-center gap-2">
+        {item.sign && (
+          <a
+            href={reorderUrl(item.sign)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Reorder ${name} from ${REORDER_SUPPLIER.name} (opens in a new tab)`}
+            className="inline-flex h-11 items-center gap-1.5 rounded-control px-2 text-fine font-bold text-action-text transition-colors hover:bg-surface-sunken focus-visible:shadow-(--focus-ring) focus-visible:outline-none"
+          >
+            <ShoppingCart className="size-4" aria-hidden /> Reorder
+          </a>
+        )}
         <Stepper label={name} value={count} max={999} onChange={setCount} />
         {changed ? (
           <Button size="sm" onClick={save} loading={busy} disabled={busy}>Save</Button>
@@ -106,5 +119,26 @@ function SignRow({ item }: { item: InventoryItem }) {
         )}
       </div>
     </li>
+  );
+}
+
+/** Restocking happens at the supplier's own shop; the link opens it in a new tab */
+function ReorderBar() {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface-sunken p-3">
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="font-bold">Running low?</p>
+        <p className="text-fine text-fg-muted">Reorder signs straight from {REORDER_SUPPLIER.name}. Add them here when they arrive.</p>
+      </div>
+      <a
+        href={reorderShopUrl()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-copy font-bold text-fg transition-colors hover:bg-surface-sunken focus-visible:shadow-(--focus-ring) focus-visible:outline-none"
+      >
+        Reorder from {REORDER_SUPPLIER.name} <ExternalLink className="size-4" aria-hidden />
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    </div>
   );
 }
