@@ -18,28 +18,28 @@ export const eventMessages: EventMessageConfig[] = [
     message: 'Happy Birthday',
     supportsNumber: true,
     numberLabel: 'Age',
-    numberPlaceholder: 'e.g., 25 for 25th birthday',
+    numberPlaceholder: 'e.g. 25 for 25th birthday',
     numberType: 'age'
   },
   {
     message: 'Happy Anniversary',
     supportsNumber: true,
     numberLabel: 'Anniversary Year',
-    numberPlaceholder: 'e.g., 25 for 25th anniversary',
+    numberPlaceholder: 'e.g. 25 for 25th anniversary',
     numberType: 'milestone'
   },
   {
     message: 'Graduation',
     supportsNumber: true,
     numberLabel: 'Graduation Year',
-    numberPlaceholder: 'e.g., 2024',
+    numberPlaceholder: 'e.g. 2024',
     numberType: 'year'
   },
   {
     message: 'Congratulations',
     supportsNumber: true,
     numberLabel: 'Year/Number (Optional)',
-    numberPlaceholder: 'e.g., 2024 or milestone number',
+    numberPlaceholder: 'e.g. 2024 or milestone number',
     numberType: 'general'
   },
   {

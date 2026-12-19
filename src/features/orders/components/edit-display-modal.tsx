@@ -15,6 +15,7 @@ import { messageElements, ordinalOf } from '@/features/booking/services/line-ele
 import type { LayoutCalculation } from '@/features/booking/types';
 import { updateOrderDisplay, type DisplayEdit } from '../actions';
 import { COLORS } from '@/lib/brand';
+import { capturePicture } from '@/lib/capture-picture';
 
 interface EditDisplayModalProps {
   isOpen: boolean;
@@ -119,8 +120,7 @@ export function EditDisplayModal({ isOpen, onClose, order }: EditDisplayModalPro
     try {
       const node = previewRef.current;
       if (node?.offsetWidth) {
-        const { toJpeg } = await import('html-to-image');
-        snapshotDataUrl = await toJpeg(node, { quality: 0.85, pixelRatio: Math.min(3, Math.max(1, 1200 / node.offsetWidth)), backgroundColor: COLORS.surface });
+        snapshotDataUrl = await capturePicture(node, { backgroundColor: COLORS.surface });
       }
     } catch (e) {
       console.warn('Edited display picture not captured (saving anyway):', e);

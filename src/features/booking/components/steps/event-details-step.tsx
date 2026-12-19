@@ -77,7 +77,8 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
     timeWindow: formData.event?.timeWindow ?? ('morning' as TimeWindow),
     deliveryNotes: formData.event?.deliveryNotes ?? '',
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Problems show only after the customer taps Continue; from then on they update as they type
+  const [attempted, setAttempted] = useState(false);
   const [inspected, setInspected] = useState<string | null>(null);
   const [month, setMonth] = useState(() => monthOf(day ?? earliestEventDay(bookingRules, 0, today)));
 
@@ -125,7 +126,6 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
   const pickDay = (d: string) => {
     setDay(d);
     setInspected(null);
-    setErrors(prev => ({ ...prev, eventDate: '' }));
   };
 
   const setDetail = (field: string, value: string) => {
@@ -135,23 +135,49 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
     } else {
       setDetails(prev => ({ ...prev, [field]: value }));
     }
-    if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
   };
 
   const event: EventFormData | null = day ? { eventDate: dateOf(day), ...extra, ...details } : null;
   const eventValid = event ? eventSchema.safeParse(event).success : false;
   const canContinue = nameReady && dayReady && eventValid;
 
-  const validateAndContinue = () => {
-    if (!event || !dayReady) {
-      setErrors(prev => ({ ...prev, eventDate: 'Pick a date for the display' }));
-      return;
-    }
+  // What's still missing or wrong, top of the page first: the field's id and what to do
+  const problems = useMemo(() => {
+    const list: { id: string; field: string; message: string }[] = [];
+    if (!text.eventMessage) list.push({ id: 'eventMessage', field: 'eventMessage', message: 'Choose a message' });
+    else if (text.eventMessage === CUSTOM && !(text.customMessage || '').trim()) list.push({ id: 'customMessage', field: 'customMessage', message: 'Type the message for the signs' });
+    if (text.eventMessage && !text.recipientName.trim()) list.push({ id: 'recipientName', field: 'recipientName', message: 'Type the name for the display' });
+    if (list.length) return list;
+    if (!day) return [{ id: 'eventDate', field: 'eventDate', message: 'Pick a date for the display' }];
+    if (!dayReady) return [{ id: 'eventDate', field: 'eventDate', message: 'Pick a day the signs are free' }];
     const result = eventSchema.safeParse(event);
     if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
-      result.error.errors.forEach(error => { fieldErrors[error.path.join('.')] = error.message; });
-      setErrors(fieldErrors);
+      const ids: Record<string, string> = { 'deliveryAddress.street': 'street', 'deliveryAddress.city': 'city', 'deliveryAddress.state': 'state', 'deliveryAddress.zipCode': 'zipCode' };
+      const seen = new Set<string>();
+      for (const issue of result.error.errors) {
+        const field = issue.path.join('.');
+        if (seen.has(field)) continue;
+        seen.add(field);
+        list.push({ id: ids[field] ?? 'eventDate', field: ids[field] ? field : 'eventDate', message: issue.message });
+      }
+      const order = ['eventDate', 'street', 'city', 'state', 'zipCode'];
+      list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    }
+    return list;
+  }, [text, day, dayReady, event, eventSchema]);
+  const errors: Record<string, string> = attempted ? Object.fromEntries(problems.map(p => [p.field, p.message])) : {};
+
+  const validateAndContinue = () => {
+    if (problems.length || !event || !canContinue) {
+      setAttempted(true);
+      // Take the customer to the first thing to fix (it may be below the sticky Continue bar)
+      const first = problems[0];
+      const el = first && document.getElementById(first.id);
+      if (el) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+        if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -176,6 +202,10 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
 
   const extraDays = extra.extraDaysBefore + extra.extraDaysAfter;
   const fieldError = (field: string) => errors[field] || undefined;
+  /** Red outline plus the note under the field (never color alone), linked for screen readers */
+  const invalid = (field: string, id: string) => errors[field]
+    ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error`, className: 'border-danger ring-1 ring-danger' }
+    : {};
   const words = (s: string) => s.toUpperCase();
 
   // A tapped gray day: why, and what would work instead
@@ -199,25 +229,27 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
       <StepIntro>Tell us what the display says, then pick a day the signs are free.</StepIntro>
 
       <StepSection title="What it says">
-        <Field id="eventMessage" label="Message">
+        <Field id="eventMessage" label="Message" error={fieldError('eventMessage')}>
           <select
             id="eventMessage"
             value={text.eventMessage}
             onChange={(e) => setText(prev => ({ ...prev, eventMessage: e.target.value }))}
-            className={selectClass}
+            {...invalid('eventMessage', 'eventMessage')}
+            className={cn(selectClass, errors.eventMessage && 'border-danger ring-1 ring-danger')}
           >
             <option value="">Choose a message</option>
             {eventMessages.map(m => <option key={m.message} value={m.message}>{m.message}</option>)}
           </select>
         </Field>
         <Reveal show={text.eventMessage === CUSTOM}>
-          <Field id="customMessage" label="Your message">
+          <Field id="customMessage" label="Your message" error={fieldError('customMessage')}>
             <Input
               id="customMessage"
               value={text.customMessage || ''}
               onChange={(e) => setTextField('customMessage', e.target.value)}
-              placeholder="WELCOME HOME"
+              placeholder="e.g. WELCOME HOME"
               autoComplete="off"
+              {...invalid('customMessage', 'customMessage')}
             />
           </Field>
         </Reveal>
@@ -233,13 +265,14 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
           </Field>
         </Reveal>
         <Reveal show={messageReady}>
-          <Field id="recipientName" label="Who are we celebrating?">
+          <Field id="recipientName" label="Who are we celebrating?" error={fieldError('recipientName')}>
             <Input
               id="recipientName"
               value={text.recipientName}
               onChange={(e) => setTextField('recipientName', e.target.value)}
-              placeholder="Their name"
+              placeholder="e.g. Emma"
               autoComplete="off"
+              {...invalid('recipientName', 'recipientName')}
             />
           </Field>
         </Reveal>
@@ -257,6 +290,7 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
               We couldn&apos;t check which days are free just now. You can still pick a date; we&apos;ll confirm the signs on the next step.
             </p>
           )}
+          <div id="eventDate" tabIndex={-1} className="scroll-mt-4 focus:outline-none">
           <AvailabilityCalendar
             month={month}
             onMonthChange={setMonth}
@@ -268,6 +302,7 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
             onInspect={setInspected}
             inspected={inspected}
           />
+          </div>
 
           {inspected && inspectedStatus && inspectedStatus.kind !== 'open' && inspectedStatus.kind !== 'unknown' && (
             <div role="status" className="grid gap-3 rounded-card border border-line bg-surface-sunken p-4">
@@ -302,7 +337,7 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
               )}
             </div>
           )}
-          {errors.eventDate && <p role="alert" className="text-fine text-danger">{errors.eventDate}</p>}
+          {errors.eventDate && <p id="eventDate-error" role="alert" className="text-fine text-danger">{errors.eventDate}</p>}
 
           <Reveal show={Boolean(day)}>
             <div className="grid gap-3 border-t border-line pt-4">
@@ -357,25 +392,25 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
           <StepSection title="Where it goes">
             <Field id="street" label="Street address" error={fieldError('deliveryAddress.street')}>
               <Input id="street" type="text" value={details.deliveryAddress.street} onChange={(e) => setDetail('deliveryAddress.street', e.target.value)}
-                placeholder="123 Main Street" autoComplete="street-address" className={errors['deliveryAddress.street'] ? 'border-danger' : ''} />
+                placeholder="e.g. 123 Main Street" autoComplete="street-address" {...invalid('deliveryAddress.street', 'street')} />
             </Field>
             <div className="grid grid-cols-6 gap-3">
               <div className="col-span-6 sm:col-span-3">
                 <Field id="city" label="City" error={fieldError('deliveryAddress.city')}>
                   <Input id="city" type="text" value={details.deliveryAddress.city} onChange={(e) => setDetail('deliveryAddress.city', e.target.value)}
-                    autoComplete="address-level2" className={errors['deliveryAddress.city'] ? 'border-danger' : ''} />
+                    placeholder="e.g. Davenport" autoComplete="address-level2" {...invalid('deliveryAddress.city', 'city')} />
                 </Field>
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <Field id="state" label="State" error={fieldError('deliveryAddress.state')}>
                   <Input id="state" type="text" value={details.deliveryAddress.state} onChange={(e) => setDetail('deliveryAddress.state', e.target.value.toUpperCase())}
-                    placeholder="IA" maxLength={2} autoComplete="address-level1" className={errors['deliveryAddress.state'] ? 'border-danger' : ''} />
+                    placeholder="e.g. IA" maxLength={2} autoComplete="address-level1" {...invalid('deliveryAddress.state', 'state')} />
                 </Field>
               </div>
               <div className="col-span-4 sm:col-span-2">
                 <Field id="zipCode" label="ZIP code" error={fieldError('deliveryAddress.zipCode')}>
                   <Input id="zipCode" type="text" inputMode="numeric" value={details.deliveryAddress.zipCode} onChange={(e) => setDetail('deliveryAddress.zipCode', e.target.value)}
-                    autoComplete="postal-code" className={errors['deliveryAddress.zipCode'] ? 'border-danger' : ''} />
+                    placeholder="e.g. 52801" maxLength={10} autoComplete="postal-code" {...invalid('deliveryAddress.zipCode', 'zipCode')} />
                 </Field>
               </div>
             </div>
@@ -400,7 +435,7 @@ export function EventDetailsStep({ custom }: { custom?: string }) {
         </div>
       </Reveal>
 
-      <StepNav onNext={validateAndContinue} nextDisabled={!canContinue} />
+      <StepNav onNext={validateAndContinue} nextDimmed={!canContinue} />
     </StepMotion>
   );
 }

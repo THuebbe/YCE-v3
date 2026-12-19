@@ -26,10 +26,10 @@ const eventFields = {
   extraDaysBefore: z.number().int().min(0).max(7).default(0),
   extraDaysAfter: z.number().int().min(0).max(7).default(0),
   deliveryAddress: z.object({
-    street: z.string().min(5, 'Please enter a complete street address'),
-    city: z.string().min(2, 'City is required'),
-    state: z.string().length(2, 'State must be 2 letters'),
-    zipCode: z.string().regex(/^\d{5}(-\d{4})?$/, 'Please enter a valid ZIP code'),
+    street: z.string().trim().min(5, 'Enter the street address, like 123 Main Street'),
+    city: z.string().trim().min(2, 'Enter the city'),
+    state: z.string().regex(/^[A-Za-z]{2}$/, 'Use the 2-letter state code, like IA'),
+    zipCode: z.string().regex(/^\d{5}(-\d{4})?$/, 'Enter the 5-digit ZIP code, like 52801'),
   }),
   timeWindow: z.enum(['morning', 'afternoon', 'evening'], {
     required_error: 'Please select a preferred time window',
@@ -91,7 +91,7 @@ export const createPaymentSchema = (availablePaymentMethods: string[] = ['card',
   /** Set when the card came from a phone wallet: 'apple_pay', 'google_pay' */
   cardWallet: z.string().optional(),
   billingAddress: z.object({
-    zipCode: z.string().regex(/^\d{5}(-\d{4})?$/, 'Please enter a valid ZIP code'),
+    zipCode: z.string().regex(/^\d{5}(-\d{4})?$/, 'Enter the 5-digit ZIP code, like 52801'),
   }).optional(),
 });
 

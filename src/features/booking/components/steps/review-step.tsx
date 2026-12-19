@@ -15,6 +15,7 @@ import { stripeForAccount } from '../payment-methods/StripeCardForm';
 import { buildBookingTerms } from '../../terms';
 import { policyKey } from '../../policies';
 import { COLORS } from '@/lib/brand';
+import { capturePicture } from '@/lib/capture-picture';
 
 /** Phone wallets Stripe reports on a card (payment_method_preview.card.wallet.type) */
 const WALLET_NAMES: Record<string, string> = { apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
@@ -116,8 +117,7 @@ export function ReviewStep({ custom }: { custom?: string }) {
     // Freeze the drop-in animation, or the copy can catch signs mid-fall
     node.dataset.capturing = '';
     try {
-      const { toJpeg } = await import('html-to-image');
-      const capture = toJpeg(node, { quality: 0.85, pixelRatio: Math.min(3, Math.max(1, 1200 / node.offsetWidth)), backgroundColor: COLORS.surface });
+      const capture = capturePicture(node, { backgroundColor: COLORS.surface });
       const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('capture timed out')), 8000));
       const dataUrl = await Promise.race([capture, timeout]);
       const saved = await actions.saveDisplaySnapshot({ agencySlug, sessionId, holdId, dataUrl });

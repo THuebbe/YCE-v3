@@ -78,7 +78,7 @@ export function Field({ id, label, error, hint, children }: { id?: string; label
       <label htmlFor={id} className="text-fine font-bold text-fg">{label}</label>
       {children}
       {error ? (
-        <p className="text-fine text-danger" role="alert">{error}</p>
+        <p id={id ? `${id}-error` : undefined} className="text-fine text-danger" role="alert">{error}</p>
       ) : hint ? (
         <p className="text-fine text-fg-muted">{hint}</p>
       ) : null}
@@ -143,11 +143,14 @@ export function Stepper({ label, value, min = 0, max, onChange }: { label: strin
   );
 }
 
-/** Back and Continue. Sticks to the bottom of the screen on phones so the next step is always one thumb away. */
+/**
+ * Back and Continue. Sticks to the bottom of the screen on phones so the next step is always one thumb away.
+ * nextDimmed: Continue looks not ready yet but can still be tapped, so the step can say what's missing.
+ */
 export function StepNav({
-  onBack, onNext, nextLabel = 'Continue', nextDisabled, busy, hideNext,
+  onBack, onNext, nextLabel = 'Continue', nextDisabled, nextDimmed, busy, hideNext,
 }: {
-  onBack?: () => void; onNext?: () => void; nextLabel?: string; nextDisabled?: boolean; busy?: boolean; hideNext?: boolean;
+  onBack?: () => void; onNext?: () => void; nextLabel?: string; nextDisabled?: boolean; nextDimmed?: boolean; busy?: boolean; hideNext?: boolean;
 }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
@@ -158,7 +161,7 @@ export function StepNav({
           <span className="hidden sm:block" />
         )}
         {!hideNext && (
-          <Button onClick={onNext} disabled={nextDisabled} loading={busy} className="flex-[2] sm:flex-none sm:px-8">
+          <Button onClick={onNext} disabled={nextDisabled} loading={busy} className={cn('flex-[2] sm:flex-none sm:px-8', nextDimmed && 'opacity-60')}>
             {nextLabel}
           </Button>
         )}
