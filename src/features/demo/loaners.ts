@@ -128,12 +128,16 @@ export async function resetLoaner(loanerId: number, email: string | null): Promi
   return updated;
 }
 
-/** A one-time sign-in link for the loaner's Clerk user (Clerk sign-in tokens) */
+/**
+ * A one-time sign-in link for the loaner's Clerk user (Clerk sign-in tokens).
+ * It goes to /demo/enter, which signs out any session already in the browser
+ * before using the ticket (see enter-demo.tsx for why).
+ */
 export async function signInUrlFor(loaner: Loaner): Promise<string> {
   assertDemo(loaner.agency_id);
   if (!loaner.clerk_user_id) throw new Error('demo: loaner has no user yet');
   const token = await (await clerkClient()).signInTokens.createSignInToken({ userId: loaner.clerk_user_id, expiresInSeconds: 300 });
-  return `/auth/sign-in?__clerk_ticket=${encodeURIComponent(token.token)}`;
+  return `/demo/enter?ticket=${encodeURIComponent(token.token)}`;
 }
 
 /**

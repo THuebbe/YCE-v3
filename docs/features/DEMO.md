@@ -101,7 +101,11 @@ then the prospect explores on their own for the rest of the demo period.
 4. Entering the code: the server checks it, creates the prospect's demo
    agency from the template (first time only), creates or finds their Clerk
    user, and signs them in with a one-time Clerk sign-in ticket (the same
-   mechanism the test scripts use).
+   mechanism the test scripts use). The ticket goes to `/demo/enter`, which
+   signs out any session already in the browser first: Clerk's `<SignIn>`
+   ignores a ticket while someone is signed in, so a browser still holding
+   an earlier, expired demo went straight to "Your demo has ended"
+   (12-17-2026). `/demo/ended` also signs out what's left of a demo.
 5. They land in the real dashboard with a **demo banner** ("Demo - nothing
    here is real") and a countdown to the end of the period.
 6. Their booking page is live at `demo.yardcard-elite.com/<their-slug>/booking`
