@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Logo } from '@/shared/components/brand/Logo';
 import { SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
+import { isDemoMode } from '@/features/demo/config';
+import { SignOutEndedDemo } from '@/features/demo/components/enter-demo';
 
 export const metadata: Metadata = { title: 'Demo ended - YardCard Elite', robots: { index: false, follow: false } };
 
@@ -8,6 +10,7 @@ export const metadata: Metadata = { title: 'Demo ended - YardCard Elite', robots
 export default function DemoEndedPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 text-fg">
+      {isDemoMode() && <SignOutEndedDemo />}
       <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-raised">
         <Logo className="h-9 w-auto" />
         <h1 className="mt-6 font-display text-title font-semibold">Your demo has ended</h1>
