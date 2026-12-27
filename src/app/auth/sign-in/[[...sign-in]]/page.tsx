@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { SignIn } from "@clerk/nextjs";
 import { AuthFrame } from "@/features/auth/components/auth-frame";
+import { SignInGate } from "@/features/auth/components/sign-in-gate";
 
 export default function SignInPage() {
 	return (
@@ -15,8 +15,8 @@ export default function SignInPage() {
 				</>
 			}
 		>
-			{/* /routing sends them to their agency, or to onboarding */}
-			<SignIn fallbackRedirectUrl="/routing" signUpUrl="/auth/sign-up" />
+			{/* The Clerk form, or a repair for a signed-in browser the server doesn't see */}
+			<SignInGate />
 		</AuthFrame>
 	);
 }

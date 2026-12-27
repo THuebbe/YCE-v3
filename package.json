@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@clerk/clerk-sdk-node": "^4.13.23",
-    "@clerk/nextjs": "^6.23.3",
+    "@clerk/nextjs": "^6.39.12",
     "@radix-ui/react-slot": "^1.2.3",
     "@stripe/react-stripe-js": "3.10.0",
     "@stripe/stripe-js": "7.9.0",
